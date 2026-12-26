@@ -2,26 +2,75 @@
 
 <p align="center"><b>One-click temporary root and manager-switching tool for multiple Android devices</b></p>
 
-> [!IMPORTANT]
-> **New device support requests are closed.**
+> [!CAUTION]
+> ### Additional verification is limited to the original five device series
 >
-> - Due to limited availability, no new requests beyond the issues already registered will be accepted.
-> - Any new device request opened as an issue will be closed immediately.
-> - Requests sent via Telegram will be ignored and deleted.
-> - Future kernel updates will only cover the following devices:
->   - OnePlus 12
->   - OnePlus 13
->   - OnePlus 15
->   - OnePlus 16
->   - Find X9 Ultra
+> **Future kernel updates and additional verification are limited to the original list: OnePlus 12, OnePlus 13, OnePlus 15, OnePlus 16, and Find X9 Ultra**
+
+> [!IMPORTANT]
+> **Support is profile-based. New device families are not accepted.**
+>
+> - The app matches the exact full kernel release (`uname -r`) to a known profile. The table below records tested configurations; it is **not an allowlist**.
+> - Other devices or regional variants sharing a mapped kernel may be tried **at your own risk**. They are not verified or supported; crashes, reboots, data loss, or an unbootable device are possible.
+> - Known untested collisions show an **Untested device profile** warning and require confirmation before One-click root. Unknown kernel releases remain unsupported.
+> - New device families/profiles and per-device validation are not offered. New device-support requests will be closed. Requests sent via Telegram will be ignored and deleted.
+> - Future kernel updates and additional verification are limited to the original list: **OnePlus 12, OnePlus 13, OnePlus 15, OnePlus 16, and Find X9 Ultra**. A report for one of these families on an unmapped kernel is not a new-device request. If the reporter is willing to test a dedicated build and provide complete clean-boot logs, a test build may be considered. No success, compatibility, support or ETA is promised. No other device is added to verification.
+>
+> See [Profile-based access and self-risk policy](docs/profile-policy.md).
+
+> [!WARNING]
+> **Known instability — Find X9 Ultra 17.0.2.300 / CPH2841**
+>
+> Shark-en 2.6.8 includes the CPH2841 profile for kernel
+> `6.12.69-android16-6-gb1d12d482d76-ab16966461-4k` and is released as Stable,
+> but the CVE-2026-99491 path still has an intermittent, unexplained
+> full-device reboot. It reproduced with KernelSU Next, with a later 7-retry
+> experiment, and with the upstream realcred reference. The 20625 KernelSU path
+> completed 6/6 clean boots, but stability is not guaranteed. Do not retry in
+> the same boot after a failed attempt; cold-reboot first. Use only on hardware
+> you own and can lose.
+
+> [!WARNING]
+> **Known instability — vivo X300 Pro OriginOS 17.1.13.12 / V2502W**
+>
+> Shark-en 2.6.8 includes the V2502W chain for the vivo X300 Pro on kernel
+> `6.12.81-android16-6-g653286294e02-abogki584972954-4k` (OriginOS
+> 17.1.13.12.W10). Validation completed 25/28 cold-boot runs overall, not
+> 3/3-clean; one SukiSU Ultra attempt panicked in the wacom write race. Any
+> run can panic or reboot. Do not retry in the same boot; cold-reboot first.
+> Use only on hardware you own and can lose.
+
+> [!WARNING]
+> **Known instability — OnePlus 13 (PJZ110) 17.0.2.300**
+>
+> The `6.6.118-android15-8-ge10635625ae9-abogki577807702-4k` profile
+> is included in Shark-en 2.6.8. It was tested with the 20606 build:
+> 5 of 6 clean-boot attempts succeeded; run3 auto-rebooted during the
+> `fake_uid` stage and runs4–6 succeeded. The owner accepted this
+> aggregate result on 2026-12-21. This is not a clean 3/3 validation
+> and stability is not guaranteed. Do not retry in the same boot after
+> a failed attempt; cold-reboot first. Use only on hardware you own
+> and can lose.
+
+> [!WARNING]
+> **Known instability — OnePlus 13 (CPH2649) 17.0.2.300**
+>
+> The `6.6.118-android15-8-gcfe96e1b603c-ab16683816-4k` profile
+> is included in Shark-en 2.6.8. It was tested on a converted
+> CPH2649 with the 20608 build: 5 of 6 clean-boot attempts succeeded;
+> run1 auto-rebooted during the `fake_uid` stage and runs2–6 succeeded.
+> The owner accepted this aggregate result on 2026-12-21. This is not a
+> clean 3/3 validation and stability is not guaranteed. Do not retry in
+> the same boot after a failed attempt; cold-reboot first. Use only on
+> hardware you own and can lose.
 
 <p align="center">
-  <a href="https://github.com/kpgc10kai/Shark-en/releases"><img src="docs/badges/release.svg" alt="Release"></a>
+  <a href="https://github.com/kpgc10kai/Shark-en/releases"><img src="docs/badges/release-2.6.10.svg" alt="Release"></a>
   <a href="LICENSE"><img src="docs/badges/license.svg" alt="License"></a>
   <img src="docs/badges/android.svg" alt="Android">
   <img src="docs/badges/kotlin.svg" alt="Kotlin">
   <img src="docs/badges/compose.svg" alt="Compose">
-  <img src="docs/badges/kernel.svg" alt="Kernel">
+  <img src="docs/badges/kernel-2.6.0.svg" alt="Kernel">
 </p>
 
 > **Unofficial English fork of [Yunnijian/Shark](https://github.com/Yunnijian/Shark).**
@@ -63,39 +112,67 @@ SukiSU Ultra, SukiSU Nova, YukiSU, or FinaSU root environment.
   </tr>
 </table>
 
-## Current stable (2.5.25)
+## Current stable (2.6.10)
 
-`Shark-en_2.5.25` is the current stable release. Verified devices and exact
-kernel strings are in [Supported devices](#supported-devices); only
-3/3-verified profiles are stable.
+`Shark-en_2.6.10` is the current stable release. Verified devices and exact
+kernel strings are in [Verified devices](#verified-devices); profiles marked
+3/3-verified or 4/4-verified are stable. Shark-en 2.6.10 adds the verified
+OnePlus 12 CPH2581 6.1.118 profile and retains the 2.6.9 manager-aware fixes.
+
+- **New verified profile — OnePlus 12 CPH2581 GLO on Android 16 /
+  `CPH2581_16.0.3.500(EX01)`**, kernel
+  `6.1.118-android14-11-o-g64180ab070e5`. Three consecutive clean-boot runs
+  on test build 20620 (09:44:28 / 10:15:40 / 10:19:19) succeeded with
+  **KernelSU Next v3.4.2 (33355-5) + Shizuku**: fresh late-load rc=0, uid 0,
+  module resident, `exploit exit=0`, and KernelSU-Next Working / LKM (GKI2).
+  **KernelSU Next is the verified manager for this profile**; the other six
+  real managers remain selectable only with the Untested manager warning
+  and confirmation. Fresh installs default to KernelSU Next. SUSFS remains
+  disabled on this profile.
+- 2.6.9's manager-aware fixes remain: the nine device-specific CVE61157
+  variants use their manager-aware runner for non-KernelSU choices;
+  FinaSU is verified only on `CVE61157_FLOURITE`, CPH2841 is limited to its
+  verified KernelSU/KernelSU Next choices, and the older
+  `CVE61258_X300PRO` chain stays bundled-KernelSU-Next only. Dynamic
+  Switching remains limited to supported kernels.
+- A manager/profile combination is adopted only after three consecutive
+  clean-boot successes with logs (see [the policy](docs/profile-policy.md)).
+  2.6.7's device-profile self-risk policy, warnings and known risks remain.
 
 Stable download:
 
-<https://github.com/kpgc10kai/Shark-en/releases/tag/Shark-en_2.5.25>
+<https://github.com/kpgc10kai/Shark-en/releases/tag/Shark-en_2.6.10>
 
-Experimental test builds are pre-release APK assets and Actions artifacts,
-never stable releases:
+Stable 2.6.10 uses versionCode **20610**. If you have a test build with
+versionCode 20610 or higher (including the 20616 manager-handoff preview,
+20618/20619 OP12 candidates, and 20620 OP12 tracekeep preview), uninstall it
+before installing 2.6.10.
 
-<https://github.com/kpgc10kai/Shark-en/actions/workflows/experimental-build.yml>
+Do not treat the following as stable: Xiaomi Pad 8, POCO X8 Pro Max, and
+OnePlus Pad Go 2. Do not reuse one device's runner or offsets for another
+kernel profile.
 
-Experimental and not stable: Xiaomi Pad 8, POCO X8 Pro Max, and
-OnePlus Pad Go 2 (test build only). Do not reuse one device's runner or
-offsets for another kernel profile.
+## Verified devices
 
-## Supported devices
+This table records tested device configurations; it is **not an allowlist**.
+Other devices or regional variants whose exact kernel matches a mapped
+profile may be attempted at their own risk. They are not verified, and
+known untested collisions show an in-app warning and confirmation. Unknown
+kernel releases remain unsupported.
 
 > Grouped by brand, then by device name within each brand.
 
 | Brand | Device | System | Full kernel version |
 | --- | --- | --- | --- |
-| OnePlus | OnePlus 12 (CPH2573) | ColorOS 17 | `6.1.157-android14-11-o-g3d5d51510424` — 3/3 clean-boot verified ([notes](ports/op12-61157/README.md)) |
+| OnePlus | OnePlus 12 (CPH2573) | ColorOS 17 | `6.1.157-android14-11-o-g3d5d51510424` — 3/3 clean-boot verified ([notes](ports/op12-61157/README.md)); BakaSU manager option added in 2.6.5 (3/3 app-UI, base CVE61157 variant)<br>`6.1.157-android14-11-o-g8d67660c4543` (17.0.2.300) — **4/4 clean-boot verified with KernelSU 3.3.1 + Shizuku-Next 14.0.47-next; KernelSU recommended**. BakaSU not validated on this kernel (5/9; not recommended) ([notes](docs/op12-17.0.2.300-profile-candidate.md)) |
 | OnePlus | OnePlus 12 (PJD110, CN) | ColorOS 17 | `6.1.157-android14-11-o-ge6e1b4945763` — same profile as CPH2573; all derived offsets/sites/symbols match; mapped in 2.5.25, 3/3 pending |
-| OnePlus | OnePlus 13 (CPH2649, CPH2653) | ColorOS 17 | `6.6.118-android15-8-gc4127a25dcf3-ab15863337-4k` — verified on-device ([notes](ports/op13-66118/README.md)) |
-| OnePlus | OnePlus 13 (PJZ110, CN) | ColorOS 17 | `6.6.118-android15-8-gb1422e39c313-abogki552867473-4k` — profile available (CVE66118); 3/3 pending |
-| OnePlus | OnePlus 13R (CPH2691, `CPH2691_17.0.0.105`) | ColorOS 17 | `6.1.157-android14-11-o-gaf313efe1149` — **verified 3/3, stable** |
+| OnePlus | OnePlus 12 (CPH2581 GLO) | Android 16 / `CPH2581_16.0.3.500(EX01)` | `6.1.118-android14-11-o-g64180ab070e5` — **verified 3/3, stable** with KernelSU Next v3.4.2 (33355-5) + Shizuku on test build 20620; fresh late-load, uid0, module resident, Working/LKM. KernelSU Next is the only verified manager ([evidence](docs/op12-16.0.3.500-61118-candidate.md)) |
+| OnePlus | OnePlus 13 (CPH2649, CPH2653) | ColorOS 17 | `6.6.118-android15-8-gc4127a25dcf3-ab15863337-4k` — verified on-device ([notes](ports/op13-66118/README.md))<br>`6.6.118-android15-8-gcfe96e1b603c-ab16683816-4k` (17.0.2.300) — profile available (CVE66118); owner accepted 2026-12-21: 5/6 clean-boot successes with one auto-reboot (not a clean 3/3 result) |
+| OnePlus | OnePlus 13 (PJZ110, CN) | ColorOS 17 | `6.6.118-android15-8-gb1422e39c313-abogki552867473-4k` (17.0.1.202) — **3/3 verified with official 2.6.4** (KernelSU 3.3.1, Shizuku; 2026-12-20)<br>`6.6.118-android15-8-ge10635625ae9-abogki577807702-4k` (17.0.2.300) — profile available (CVE66118); owner accepted 2026-12-21: 5/6 clean-boot successes with one auto-reboot (not a clean 3/3 result) |
+| OnePlus | OnePlus 13R (CPH2691) | ColorOS 17 | `6.1.157-android14-11-o-gaf313efe1149` (17.0.0.105) — **verified 3/3, stable**<br>`6.1.157-android14-11-o-gf068d80bf43b` (17.0.1.200) — mapped to the generic OP12 `k61157` profile; **first user-reported success on 2.6.7: one success (10229ms) and one failed attempt (auto soft-reboot); not 3/3. An additional user screenshot reports KernelSU Working on the same kernel. Untested device profile, self-risk** ([notes](docs/op13r-17.0.1.200-profile-candidate.md), [#217](https://github.com/kpgc10kai/Shark-en/issues/217), [#230](https://github.com/kpgc10kai/Shark-en/issues/230)) |
 | OnePlus | OnePlus 15 (PLK110, CPH2745, CPH2747 GLO/EU) | ColorOS 17 | `6.12.69-android16-6-g242e1a07f878-ab15865446-4k`<br>`6.12.69-android16-6-g5fd39602326e-ab16372235-4k`<br>`6.12.58-android16-6-g925a103d123c-ab15898589-4k` — profile available; 3/3 pending |
 | OnePlus | OnePlus 15T (PLZ110) | ColorOS 17 | `6.12.69-android16-6-g242e1a07f878-ab15865446-4k`<br>`6.12.69-android16-6-g5fd39602326e-ab16372235-4k` |
-| OnePlus | OnePlus 16 (PYB110) | ColorOS 17 | `6.18.21-android17-5-gf957accaf563-ab15926176-4k`<br>`6.18.21-android17-5-g7fcbffcad3e1-ab16353812-4k` — profile available; 3/3 pending |
+| OnePlus | OnePlus 16 (PYB110) | ColorOS 17 | `6.18.21-android17-5-gf957accaf563-ab15926176-4k`<br>`6.18.21-android17-5-g7fcbffcad3e1-ab16353812-4k` — profile available; 3/3 pending<br>`6.18.21-android17-5-g5489049a8442-ab16881216-4k` — **verified 3/3, stable** (2.6.1) |
 | OnePlus | OnePlus Ace5 (PKG110, `PKG110_17.0.0.105`) | ColorOS 17 | `6.1.157-android14-11-o-g7cdd565ce1ed` — **verified 3/3, stable** |
 | OnePlus | OnePlus Ace5 Pro (PKR110) | ColorOS 17 | `6.6.118-android15-8-g9bc34d5b0c79-abogki537459655-4k` |
 | OnePlus | OnePlus Ace6 (PLQ110) | ColorOS 17 | `6.6.118-android15-8-g9bc34d5b0c79-abogki537459655-4k`<br>`6.6.118-android15-8-gb1422e39c313-abogki552867473-4k` |
@@ -114,6 +191,7 @@ offsets for another kernel profile.
 | OPPO | OPPO Find X9 (PLJ110) | ColorOS 17 | `6.12.69-android16-6-g242e1a07f878-ab15865446-4k`<br>`6.12.69-android16-6-g5fd39602326e-ab16372235-4k` |
 | OPPO | OPPO Find X9 Pro (PLG110) | ColorOS 17 | `6.12.69-android16-6-g242e1a07f878-ab15865446-4k`<br>`6.12.69-android16-6-g5fd39602326e-ab16372235-4k` |
 | OPPO | OPPO Find X9 Ultra (PMA110, CPH2841 IN/MY) | ColorOS 17 | `6.12.69-android16-6-g242e1a07f878-ab15865446-4k`<br>`6.12.69-android16-6-g5fd39602326e-ab16372235-4k` — profile available; 3/3 pending |
+| OPPO | OPPO Find X9 Ultra (CPH2841, 17.0.2.300) | ColorOS 17 | `6.12.69-android16-6-gb1d12d482d76-ab16966461-4k` — **released in 2.6.3; CVE-2026-99491 with known intermittent reboot** |
 | OPPO | OPPO Find X9s Pro (PME110EX) | ColorOS 17 | `6.12.69-android16-6-g242e1a07f878-ab15865446-4k`<br>`6.12.69-android16-6-g5fd39602326e-ab16372235-4k` |
 | OPPO | OPPO K13 Turbo Pro (PLE110) | ColorOS 17 | `6.6.118-android15-8-g9bc34d5b0c79-abogki537459655-4k` |
 | OPPO | OPPO K15 Pro+ (PMG110) | ColorOS 17 | `6.6.118-android15-8-g9bc34d5b0c79-abogki537459655-4k` |
@@ -126,13 +204,15 @@ offsets for another kernel profile.
 | Realme | Realme GT8 Pro (RMX5200) | ColorOS 17 | `6.12.69-android16-6-g242e1a07f878-ab15865446-4k`<br>`6.12.69-android16-6-g5fd39602326e-ab16372235-4k` |
 | Realme | Realme Neo8 (RMX8899) | ColorOS 16/17 | `6.12.38-android16-5-g844001fb8721-ab14552068-4k`<br>`6.12.69-android16-6-g242e1a07f878-ab15865446-4k`<br>`6.12.69-android16-6-g5fd39602326e-ab16372235-4k` |
 | HONOR | HONOR 600 (VKJ-NX9) | MagicOS 11 / Android 17 | `6.6.118-android15-8-gc901ea41aa32-ab15981388-4k` |
-| vivo | vivo X300 Pro (PD2502 / V2502A) | OriginOS 7 / Android 17 | `6.12.58-android16-6-g7dd0640b94c9-abogki583693127-4k` — **verified 3/3, stable** (PD2502_A_17.1.13.6.W10) ([notes](ports/v2502/README.md)) |
+| vivo | vivo X300 Pro (PD2502 / V2502A) | OriginOS 7 / Android 17 | `6.12.58-android16-6-g7dd0640b94c9-abogki583693127-4k` — **verified 3/3, stable** on the merged runner (canonical `8614b7d4…`; PD2502_A_17.1.13.6.W10) ([notes](ports/v2502/README.md)) |
+| vivo | vivo X300 Pro (PD2502 / V2502A) | OriginOS 17.1.13.12 / Android 16 | `6.12.81-android16-6-g653286294e02-abogki584972954-4k` — **new in 2.6.4; 25/28 cold-boot runs**, known wacom UAF race; not 3/3-clean ([notes](docs/v2502w-17.1.13.12-manager-coldboot.md)) |
+| vivo | vivo X300 Ultra (V2562) | OriginOS 16 / 17 | `6.12.58-android16-6-g09eda8c8505a-ab15950084-4k` (17.1.6.41) — **CVE-2026-99491 chain, verified 3/3 cold boots**<br>`6.12.58-android16-6-ga0924fec0959-ab16880834-4k` (17.1.7.6) — same chain, **verified 7/7 app-driven cold boots** ([notes](ports/v2562/README.md)); non-V2562 devices sharing this release (e.g. V2514) are unverified for this engine and get the self-risk warning |
 | POCO | POCO F7 (onyx) | HyperOS 4 | `6.6.118-android15-8-g0908354dac1b-ab16143355-4k` — same kernel string as X7 Pro, **separate device; verified 3/3, stable** |
 | POCO | POCO F8 Pro (annibale) | HyperOS 4 | `6.6.118-android15-8-g0908354dac1b-ab16143355-4k` — **verified 3/3, stable** |
-| POCO | POCO M8 5G (kunzite) | HyperOS 4 / Android 17 | `6.6.118-android15-8-gc4127a25dcf3-ab15863337-4k` — **verified 3/3, stable** |
+| POCO | POCO M8 5G (kunzite) | HyperOS 4 / Android 17 | `6.6.118-android15-8-gc4127a25dcf3-ab15863337-4k` — **verified 3/3, stable on OS4.0.8.0.XPQMIXM**; `kunzite_p_global` (brand POCO) on OS4.0.9.0.XPQMIXM has **user-reported 3/3 clean-boot logs** on a debug build ([#210](https://github.com/kpgc10kai/Shark-en/issues/210)). Other kunzite variants, including `kunzite_p_eea`, are unverified and allowed only with the untested-profile warning at your own risk; Redmi Note 15 5G was reported to lag/reboot on this kernel. |
 | POCO | POCO M8 Pro 5G (flourite, OS3.0.308) | HyperOS 3 / Android 16 | `6.1.157-android14-11-g78a0a76cd7b7-ab15497637` — **verified 3/3, stable** ([notes](ports/flourite-308-61157/README.md)) |
 | POCO | POCO M8 Pro 5G (flourite) | HyperOS 4 / Android 17 | `6.1.157-android14-11-g14047afecd8b-ab16012876` — **verified 3/3, stable** ([notes](ports/flourite-61157/README.md)) |
-| POCO | POCO X7 Pro | HyperOS 4 | `6.6.118-android15-8-g0908354dac1b-ab16143355-4k` — **verified 3/3, stable** ([notes](ports/xiaomi-hyperos4-66118/README.md)) |
+| POCO | POCO X7 Pro | HyperOS 4 | `6.6.118-android15-8-g0908354dac1b-ab16143355-4k` — **verified 3/3, stable** ([notes](ports/xiaomi-hyperos4-66118/README.md)); the app matches by kernel, not EEA/Global region ([#186](https://github.com/kpgc10kai/Shark-en/issues/186)) |
 | POCO | POCO X8 Pro Max | HyperOS 4 | `6.6.118-android15-8-gc4127a25dcf3-ab15863337-4k` — same as OP13 kernel string, **separate device; experimental** ([notes](ports/pocox8max-66118/README.md)) |
 | Redmi | Redmi K80 (zorn) | HyperOS 4 / Android 17 | `6.1.157-android14-11-g2de7246565ac-mi` — **verified 3/3, stable** (OS4.0.3.0.XOKCNXM) ([notes](ports/k80-61157/README.md)) |
 | Redmi | Redmi Note 14 4G (tanzanite) | HyperOS 3 / Android 16 | `6.12.30-android16-5-g6e872b4863d6-ab13847919-4k` — **verified 3/3, stable** (OS3.0.303.0.WOGMIXM) ([notes](ports/tanzanite-61230/README.md)) |
@@ -142,6 +222,7 @@ offsets for another kernel profile.
 | Redmi | Redmi Turbo 5 Max (dash) | HyperOS 4 | `6.6.118-android15-8-gb9cc6ec16bc8-abogki536571621-4k` — **verified 3/3, stable** (OS4.0.4.0.XPLCNXM) |
 | Xiaomi | Xiaomi 14T Pro (rothko) | HyperOS 4 / Android 17 | `6.1.157-android14-11-g0baf70f2581d-ab15659624` — **verified 3/3, stable** |
 | Xiaomi | Xiaomi 15 (dada) | HyperOS 3 / Android 16 | `6.6.118-android15-8-ge56cf6b09cca-ab15511674-4k` — same kernel string as POCO C75, **separate device; verified 3/3, stable** ([notes](ports/xiaomi15-66118/README.md)) |
+| Xiaomi | Xiaomi 17T (chagall) | HyperOS 4 / Android 17 | `6.6.118-android15-8-gc4127a25dcf3-ab15863337-4k` — same kernel string as OnePlus 13, **separate device; user-reported 3/3 clean-boot logs, stable on OS4.0.6.0.XPTCNXM.D02** (Shark-en 2.6.1, KernelSU 3.3.2, Shizuku; [#162](https://github.com/kpgc10kai/Shark-en/issues/162)). The report also notes one earlier kernel-panic reboot and one in-boot retry; use one attempt per clean boot. |
 | Xiaomi | Xiaomi 18 Fold (lhasa) | HyperOS 4 / Android 17 | `6.18.21-android17-5-g805aa6adea19-abogki576585092-4k` |
 | Xiaomi | Xiaomi 18 Pro (M610BB) | HyperOS 4 / Android 17 | `6.18.21-android17-5-g1d099fcb35e0-abogki540753930-4k` |
 | Xiaomi | Xiaomi 18 Pro Max (2611FPNFAG, madrid) | HyperOS 4 / Android 17 | `6.18.21-android17-5-g73d8f0bd19e0-ab16191870-4k` — verified on-device ([notes](ports/xiaomi18promax-61821/README.md)) |
@@ -166,6 +247,7 @@ firmware, and profile work:
 | [@pppoplata-cpu](https://github.com/pppoplata-cpu) | POCO F8 Pro — 3/3 clean-boot verification ([#49](https://github.com/kpgc10kai/Shark-en/issues/49)) |
 | [@kaungpyer2026-create](https://github.com/kaungpyer2026-create) | Redmi Turbo 5 Max — 3/3 clean-boot verification ([#47](https://github.com/kpgc10kai/Shark-en/issues/47)) |
 | [@forcitadel11-bot](https://github.com/forcitadel11-bot) | POCO M8 Pro 5G — 3/3 clean-boot verification ([#30](https://github.com/kpgc10kai/Shark-en/issues/30)) |
+| [@HieuTrungMc](https://github.com/HieuTrungMc) | vivo X300 Pro (V2502) — merged-runner retest 3/3 with logs ([gist](https://gist.github.com/HieuTrungMc/058e4846ebb160929a9b0d00feec884c)) |
 | [@spiteful-fox](https://github.com/spiteful-fox) | REDMAGIC 12 Pro — 6.18.21 profile and stock boot image ([#42](https://github.com/kpgc10kai/Shark-en/issues/42)) |
 | [@Script-jpg-commits-sucidie](https://github.com/Script-jpg-commits-sucidie) | Redmi Note 14 Pro 5G — testing and failure logs ([#41](https://github.com/kpgc10kai/Shark-en/issues/41)) |
 | [@lichtlichtlicht](https://github.com/lichtlichtlicht) | Lenovo Legion Y70 — testing and logs ([#45](https://github.com/kpgc10kai/Shark-en/issues/45)) |
@@ -180,6 +262,10 @@ firmware, and profile work:
 | [@Windroid234](https://github.com/Windroid234) | HONOR 600 — on-device verification |
 | [@nestchao](https://github.com/nestchao) | Redmi Pad SE 8.7 — community verification ([#6](https://github.com/kpgc10kai/Shark-en/issues/6)) |
 | [@nakajimegame](https://x.com/nakajimegame/status/2124641337920348587) | OPPO K15 Pro+ — working report |
+| [@cciccicu](https://github.com/cciccicu) | Xiaomi 17T (chagall) — 3/3 clean-boot verification ([#162](https://github.com/kpgc10kai/Shark-en/issues/162)) |
+| [@LK7U](https://github.com/LK7U) | POCO M8 5G OS4.0.9.0 — 3/3 clean-boot logs ([#210](https://github.com/kpgc10kai/Shark-en/issues/210)) |
+| [@radmirrangulov30-rgb](https://github.com/radmirrangulov30-rgb) | Xiaomi 17T Pro — 3/3 user report ([#215](https://github.com/kpgc10kai/Shark-en/issues/215)) |
+| [@hanslauch325-eng](https://github.com/hanslauch325-eng) | Find X9 Ultra — SukiSU Nova working report ([#184](https://github.com/kpgc10kai/Shark-en/issues/184)) |
 
 ## Experimental devices with partial success
 
@@ -198,6 +284,7 @@ firmware, and profile work:
 | Xiaomi Pad 8 (yupei) | `6.6.118-android15-8-g0908354dac1b-ab16143355-4k` | 1/3 | [APK](https://github.com/kpgc10kai/Shark-en/releases/download/exp-1055-46192360824/Shark-en_2.5.7-exp1.apk) — `2.5.7-exp1`<br>`cbdb49ccc1c3c6fa80ee9d552e22db521a90594ff0aed9f4fdbbf9b1a0355955` |
 | OPPO Reno16F (CPH2859) | `6.1.157-android14-11-o-g480d2ac7ac4f` | 1/3, post-run crash | [APK](https://github.com/kpgc10kai/Shark-en/releases/download/exp-9016-46866432337/Shark-en_2.5.16-exp.apk) — `2.5.16-exp` / 9016<br>`E811518C2F7E0FED8998423DDE4550A044458F80A321CE36F8084A6C2C962BCF` |
 | Xiaomi 18 Pro (M610BB) | `6.18.21-android17-5-g805aa6adea19-abogki576585092-4k` | 2/3; third boot crash, closed | [APK](https://github.com/kpgc10kai/Shark-en/releases/download/exp-9027-47332238410/Shark-en_2.5.22-exp.apk) — `2.5.22-exp` / 9027<br>`F56E81966A46DCEA3A7E274B046DF518D09FF58A58411F3B87946EF5B8B6FCC8` |
+| HONOR Magic7 Pro (PTP-N49) | `6.6.118-android15-8-gc901ea41aa32-ab15981388-4k` | 1/3 (user report; no logs) | no test build recorded — run/SHA not provided |
 
 ### Reported successes (not verified by the maintainer)
 
@@ -209,10 +296,56 @@ maintainer-owned device, and the warning above applies unchanged.
 | HONOR Magic7 Pro (PTP-N49) | `6.6.118-android15-8-gc901ea41aa32-ab15981388-4k` | 1 successful boot reported; no full Logs | [stable 2.5.22](https://github.com/kpgc10kai/Shark-en/releases/tag/Shark-en_2.5.22) |
 | Xiaomi 17 (pudding) | `6.12.69-android16-6-g0a1dc0413ec7-ab16271006-4k` | 3 successes / 14 boots; never 3 consecutive | [stable 2.5.22](https://github.com/kpgc10kai/Shark-en/releases/tag/Shark-en_2.5.22) |
 | Redmi Note 15 5G (kunzite) | `6.6.118-android15-8-gc4127a25dcf3-ab15863337-4k` | 3/3 reported with logs; not promoted under the new-request policy | [stable 2.5.23](https://github.com/kpgc10kai/Shark-en/releases/tag/Shark-en_2.5.23) |
+| Xiaomi 17T Pro (warhol_global) | `6.12.69-android16-6-g0a1dc0413ec7-ab16271006-4k` | 3/3 user-reported with screenshot and summary durations; full logs not supplied ([#215](https://github.com/kpgc10kai/Shark-en/issues/215)) | [stable 2.6.3](https://github.com/kpgc10kai/Shark-en/releases/tag/Shark-en_2.6.3) |
 
 ## Supported managers
 
-Seven options are supported: KernelSU, KernelSU Next, BakaSU, SukiSU Ultra, SukiSU Nova, YukiSU, and FinaSU.
+The app has seven manager options: KernelSU, KernelSU Next, BakaSU, SukiSU Ultra,
+SukiSU Nova, YukiSU, and FinaSU. **A choice is available only when the native
+handoff for that exact profile actually consumes the selected package.**
+
+- Generic OnePlus 12 `CVE61157`: verified with KernelSU, FinaSU and BakaSU.
+  Its package-aware helper also exposes KernelSU Next, SukiSU Ultra, SukiSU
+  Nova and YukiSU as untested choices.
+- Other CVE61157 variants: verified with KernelSU only, **except
+  `CVE61157_FLOURITE`, which is also verified with FinaSU after three
+  consecutive clean-boot successes on 20616** (19559 / 19535 / 22352 ms,
+  uid0, Enforcing, resident module, FinaSU Working/LKM). The remaining
+  manager choices are selectable as untested through separate
+  manager-aware runners. The original verified KernelSU runner is left
+  unchanged. The old 2.6.8 libs hard-coded
+  `PKG=me.weishu.kernelsu`, so those selections were not honored in that
+  release ([#232](https://github.com/kpgc10kai/Shark-en/issues/232)).
+- CPH2841: KernelSU and KernelSU Next only. The extra choices exposed in
+  2.6.8 are withdrawn pending a native handoff that consumes them.
+- `CVE61258_X300PRO` (older X300 Pro chain): keeps the bundled KernelSU-Next
+  image only, so no other manager is offered there.
+- `Dynamic Switching` is a universal-LKM feature, not a normal manager, and
+  remains limited to kernels supported by `supportsUniversal()`.
+
+An untested manager/profile combination shows **Untested manager** on Home,
+requires explicit confirmation before One-click root, and skips
+auto-root-on-boot. It is at your own risk and no support is promised. A
+combination is officially promoted to verified (and its warning removed)
+only after **three consecutive clean-boot successes** for that
+profile/manager are reported with logs, manager version/backend and
+Shark-en version/versionCode. Until then the warning remains. This applies
+to manager verification, not to the separate device-profile policy above.
+
+Community manager report: SukiSU Nova completed one successful root on the
+Find X9 Ultra (CPH2841) `gb1d12d482d76` build with Shark-en 2.6.2
+(uid0, Enforcing, Manager started; [#184](https://github.com/kpgc10kai/Shark-en/issues/184)).
+This is a single user report, not a 3/3 validation, and does not change
+the tested manager set for that profile.
+
+User-reported BakaSU timing series on OnePlus 12 `.300` with Shark-en
+2.6.7: four successes and two failures in six attempts
+([#228](https://github.com/kpgc10kai/Shark-en/issues/228)). Both failures
+were SELinux-stage `burst hit=0` timeouts (120216ms and 120746ms); one
+followed a launch soon after reboot. The reporter suggests a longer idle
+time after boot helps, but the wait times were not measured or controlled,
+so this is an unconfirmed observation, not a validation. **KernelSU
+remains recommended; BakaSU remains not recommended for this kernel.**
 
 Manager APKs are not distributed with Shark-en. Normal mode uses the `ksud` inside the
 installed manager APK, so **install the manager you intend to use first**.
@@ -226,10 +359,17 @@ uploads and re-uploaded APKs are not accepted. See
 
 - **One-click root**: After opening the app, no manual exploit selection is
   needed; it uses `uname -r` to automatically match a supported chain: 6.18.21 /
-  6.12.69 / 6.12.38 / 6.12.58 / 6.6.118. The vivo X300 Pro (PD2502) is a
-  verified separate `v2502` chain gated on its own exact release; it loads
-  the bundled KernelSU-Next LKM directly after clearing the device's vendor
-  gates.
+  6.12.69 / 6.12.38 / 6.12.58 / 6.6.118, plus the vivo 6.12.81 build. Three
+  vivo builds have their own chains: the X300 Pro (PD2502) `v2502` chain on
+  6.12.58, the X300 Pro `v2502w` chain on 6.12.81 (OriginOS 17.1.13.12), and
+  the X300 Ultra (V2562) `v2562` chain on 6.12.58, which runs CVE-2026-99491
+  because the 17.1.7.6 OTA patched the 98260 timer chain and the vendor blocks
+  `ksud late-load`. The 6.12.58 Pro path loads its bundled KernelSU-Next LKM;
+  the Ultra loads the LKM extracted from the selected manager, including
+  FinaSU, while KernelSU-Next and YukiSU use pinned bundled images. The
+  6.12.81 `v2502w` chain loads the selected manager's stock LKM. All seven
+  managers were verified on the Ultra running 17.1.7.6 and on the Pro
+  running 17.1.13.12 (25/28 cold-boot runs).
   Tap **One-click root** to complete privilege escalation, module installation,
   and manager launch. Temporary root disappears after a reboot; just run it again
   on the next boot.
@@ -251,7 +391,7 @@ uploads and re-uploaded APKs are not accepted. See
   FinaSU directly from the Root manager dropdown. The app is not tied to a single
   manager; the manager APK must be installed separately, and normal mode uses the
   `ksud` and LKM from that APK.
-- **Manager hot-switch**: Supported on 6.18 and 6.12 (not on the vivo X300 Pro chain yet). On the first clean boot,
+- **Manager hot-switch**: Supported on 6.18 and 6.12 (not on the vivo X300 Pro or X300 Ultra chains). On the first clean boot,
   select `Dynamic Switching` to load the universal KSU LKM (initially KernelSU);
   afterward, choose the target manager under “Manager hot-switch” in Extras.
   Switching synchronizes the version number, feature, private ioctl, and primary manager,
@@ -381,6 +521,8 @@ Shark-en/
 │   │   ├── libk61238.so         6.12.38 runner
 │   │   ├── libk61258.so         6.12.58 runner
 │   │   ├── libv2502.so          vivo X300 Pro 6.12.58 runner (embedded LKM payload)
+│   │   ├── libv2502w.so         vivo X300 Pro 6.12.81 runner
+│   │   ├── libv2562.so          vivo X300 Ultra 6.12.58 runner (embedded LKM payload)
 │   │   ├── libk66118.so         6.6.118 runner
 │   │   ├── libksud_universal.so Dual-KMI universal loader
 │   │   ├── libsusfs_guard_lkm.so
@@ -391,6 +533,7 @@ Shark-en/
 ├── exploit/
 │   ├── rust-k61821/             6.18.21 Rust runner
 │   ├── rust-kplant/             6.12 / 6.6 Rust runner (feature selects the K source file)
+│   ├── rust-kplant-legacy/      frozen v2.6.1 Rust wrapper for k61269
 │   ├── payload/                 vivo bundled LKM + symbol table
 │   └── src/                     plant_core.inc + K<version>_plant.c (one per kernel)
 ├── lkm/
@@ -402,6 +545,7 @@ Shark-en/
 ├── ports/pkj110-66118/          PKJ110 6.6.118 notes and verification records
 ├── ports/honor600-66118/        HONOR 600 6.6.118 notes and verification records
 ├── ports/v2502/                 vivo X300 Pro gate chain notes and LKM details
+├── ports/v2562/                 vivo X300 Ultra gate chain notes and LKM details
 ├── third_party/                 Third-party licenses and materials
 ├── NOTICE / LICENSE
 └── README.md
@@ -448,7 +592,9 @@ cargo build --release --target aarch64-linux-android \
     --no-default-features --features k66118
 ```
 
-Available features: `k61269`, `k61238`, `k61258`, `k66118`;
+The shared crate declares features `k61238`, `k61258`, `k66118` and
+`k61269` (the last is kept for comparison only). The shipped k61269 runner
+is built from the frozen v2.6.1 wrapper in `exploit/rust-kplant-legacy`.
 6.18.21 is built separately by `rust-k61821`.
 
 The universal KO and dual-KMI loader are built in
@@ -486,6 +632,8 @@ installed alongside this one, but settings and history are not migrated.
   not bundled with Shark-en.
 - KPM is not enabled yet.
 - CVE-2026-98260 is a race-condition UAF; any run can cause a kernel panic or reboot.
+- The X300 Ultra chain uses CVE-2026-99491, a wacom HID use-after-free; it can
+  panic the kernel too. Run it once per boot.
 - Use only on your own devices, at your own risk.
 
 ## Sources and license
@@ -494,6 +642,8 @@ installed alongside this one, but settings and history are not migrated.
 - The universal KSU LKM is based on SukiSU Ultra, GPL-3.0.
 - SUSFS guard and Hybrid Mount are GPL-2.0.
 - The CVE-2026-98260 design references the public port by AzirX1337 (MIT).
+- The X300 Ultra CVE-2026-99491 plant is written from the public CVE
+  description and the kernel source; no third-party code is copied into it.
 - The UI uses COUI-Kit (MPL-2.0), and remote execution uses the Shizuku API (Apache-2.0).
 
 ## Community and feedback
@@ -571,27 +721,3 @@ Universal kernel release:
 - `ksu_universal-android16-6.12.ko`
 - `ksu_universal-android17-6.18.ko`
 - `ksud_universal`
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

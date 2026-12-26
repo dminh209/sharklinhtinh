@@ -29,8 +29,8 @@ android {
         minSdk = 33
         targetSdk = 37
         // CI stamps the release tag so the in-app updater can compare versions.
-        versionCode = System.getenv("SHARK_VERSION_CODE")?.toIntOrNull() ?: 1073
-        versionName = System.getenv("SHARK_VERSION_NAME") ?: "2.5.25"
+        versionCode = System.getenv("SHARK_VERSION_CODE")?.toIntOrNull() ?: 20610
+        versionName = System.getenv("SHARK_VERSION_NAME") ?: "2.6.10"
         buildConfigField(
             "boolean",
             "ALLOW_EXPERIMENTAL_PROFILES",
@@ -79,11 +79,15 @@ android {
             keepDebugSymbols.add("**/libk61269.so")
             keepDebugSymbols.add("**/libk61258.so")
             keepDebugSymbols.add("**/libv2502.so")
+            keepDebugSymbols.add("**/libv2562.so")
+            keepDebugSymbols.add("**/libcph2841.so")
             keepDebugSymbols.add("**/libk61238.so")
             keepDebugSymbols.add("**/libk66118.so")
             keepDebugSymbols.add("**/libsusfs_guard_lkm.so")
             keepDebugSymbols.add("**/libsusfs_guard_lkm_612.so")
             keepDebugSymbols.add("**/libhybridmount.so")
+            keepDebugSymbols.add("**/*_mgr.so")
+            keepDebugSymbols.add("**/libk61118.so")
         }
     }
 }
@@ -115,16 +119,6 @@ dependencies {
     implementation("org.bouncycastle:bcprov-jdk18on:1.80")
     implementation("org.bouncycastle:bcpkix-jdk18on:1.80")
 }
-
-
-
-
-
-
-
-
-
-
 
 
 

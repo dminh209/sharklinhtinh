@@ -42,12 +42,28 @@ object HistoryStore {
         }
     }
 
-    fun start(context: Context, manager: String, exploit: String, kernel: String, model: String): File {
+    fun start(
+        context: Context,
+        manager: String,
+        exploit: String,
+        kernel: String,
+        model: String,
+        classifierModel: String,
+        classifierDevice: String,
+        classifierProduct: String,
+        backend: String
+    ): File {
         val f = File(dir(context), "${fileFmt.format(Date())}.log")
         synchronized(lock) {
             writeDurable(
                 f,
                 "MANAGER=$manager\nEXPLOIT=$exploit\nKERNEL=$kernel\nMODEL=$model\n" +
+                    "CLASSIFIER_MODEL=$classifierModel\n" +
+                    "CLASSIFIER_DEVICE=$classifierDevice\n" +
+                    "CLASSIFIER_PRODUCT=$classifierProduct\n" +
+                    "SHARK_VERSION_NAME=${BuildConfig.VERSION_NAME}\n" +
+                    "SHARK_VERSION_CODE=${BuildConfig.VERSION_CODE}\n" +
+                    "BACKEND=$backend\n" +
                     "START=${displayFmt.format(Date())}\n",
                 false
             )

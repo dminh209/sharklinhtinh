@@ -268,6 +268,7 @@ class MainActivity : ComponentActivity() {
     private var binderReady by mutableStateOf(false)
     private var ksuActive by mutableStateOf(false)
     private var exploit by mutableStateOf(ExploitKind.UNSUPPORTED)
+    private var untestedProfile by mutableStateOf(false)
     private var manager by mutableStateOf(ManagerKind.KERNELSU)
     private var kernelVersion by mutableStateOf("")
     private var deviceModel by mutableStateOf("")
@@ -499,27 +500,56 @@ class MainActivity : ComponentActivity() {
         manager = runCatching { ManagerKind.valueOf(savedManager ?: "") }.getOrDefault(ManagerKind.KERNELSU)
         kernelVersion = runCatching { android.system.Os.uname().release }.getOrDefault(getString(R.string.unknown))
         val mapped = PROFILE_BY_RELEASE[kernelVersion] ?: ExploitKind.UNSUPPORTED
+        // Device names no longer turn a known exact-kernel match into
+        // "Unsupported".  Known layout collisions and the not-yet-tested
+        // 13R gf068 mapping stay available, but display a warning and
+        // require confirmation before One-click root.
+        untestedProfile = mapped != ExploitKind.UNSUPPORTED &&
+            (isUntestedKunziteVariant() ||
+                (mapped == ExploitKind.V2562 && !isV2562Device()) ||
+                (mapped == ExploitKind.CVE61157 &&
+                    kernelVersion == "6.1.157-android14-11-o-gf068d80bf43b"))
         exploit = when (mapped) {
             ExploitKind.CVE66118_HYPEROS4 -> resolveHyperOs4Variant()
             ExploitKind.CVE66118 -> resolveOnePlus13Variant()
             else -> mapped
         }
+        // K80 was promoted to stable in 2.5.23 and must not be gated by the
+        // experimental-only build flag. Keep the remaining unverified profiles
+        // behind that flag.
         if (!BuildConfig.ALLOW_EXPERIMENTAL_PROFILES &&
             (exploit == ExploitKind.CVE66118_X8PROMAX ||
                 exploit == ExploitKind.CVE66118_PADMINI ||
-                exploit == ExploitKind.CVE61157_K80 ||
                 exploit == ExploitKind.CVE66118_HYPEROS4)
         ) {
             exploit = ExploitKind.UNSUPPORTED
         }
-        // The Pro chain bundles KernelSU-Next and is verified only with its
-        // manager, so ignore a manager saved on another kernel instead of
-        // pairing a foreign manager with the loaded module.
+        // Keep a saved manager choice only when it is still selectable.
+        // The X300 Ultra chain loads the LKM extracted from the selected
+        // manager, so every manager is selectable; only the X300 Pro chain
+        // still pairs its bundled KernelSU-Next image exclusively.  A fresh
+        // X300 Ultra install defaults to Next because it has the longest
+        // on-device record on this kernel.
+        if (exploit == ExploitKind.V2562 && savedManager == null) {
+            manager = ManagerKind.NEXT
+        }
+        if (exploit == ExploitKind.CPH2841 && savedManager == null) {
+            manager = ManagerKind.KERNELSU
+        }
+        if (exploit == ExploitKind.CVE99491_X300PRO && savedManager == null) {
+            manager = ManagerKind.NEXT
+        }
+        if (exploit == ExploitKind.CVE61118_OP12 && savedManager == null) {
+            manager = ManagerKind.NEXT
+        }
         if (exploit == ExploitKind.CVE61258_X300PRO) {
             manager = ManagerKind.NEXT
         }
         if (manager == ManagerKind.DYNAMIC && !supportsUniversal()) {
             manager = ManagerKind.KERNELSU
+        }
+        if (manager !in managerChoices()) {
+            manager = managerChoices().firstOrNull() ?: ManagerKind.KERNELSU
         }
         dynamicSwitching = manager == ManagerKind.DYNAMIC
         hotManager = if (dynamicSwitching) ManagerKind.KERNELSU else manager
@@ -1387,7 +1417,7 @@ class MainActivity : ComponentActivity() {
                         when {
                             !binderReady -> startWirelessAdbPairing()
                             !authorized -> PrivService.request(REQ_SHIZUKU)
-                            else -> runFlow()
+                            else -> requestRootRun()
                         }
                     }
                     .padding(vertical = 12.dp, horizontal = 8.dp),
@@ -1496,12 +1526,57 @@ class MainActivity : ComponentActivity() {
             Divider(startIndent = itemDividerIndent(), color = colors.divider)
             SettingItem(Icons.Filled.Security, stringResource(R.string.selinux_status), summary = selinux)
         }
+        if (exploit == ExploitKind.V2562) {
+            Group {
+                SettingItem(
+                    Icons.Filled.Warning,
+                    stringResource(R.string.vivo_chain_warning_title),
+                    summary = stringResource(R.string.vivo_chain_warning)
+                )
+            }
+        }
+        if (exploit == ExploitKind.CVE99491_X300PRO) {
+            Group {
+                SettingItem(
+                    Icons.Filled.Warning,
+                    stringResource(R.string.v2502w_chain_warning_title),
+                    summary = stringResource(R.string.v2502w_chain_warning)
+                )
+            }
+        }
         if (exploit == ExploitKind.CVE61258_X300PRO) {
             Group {
                 SettingItem(
                     Icons.Filled.Warning,
                     stringResource(R.string.v2502_chain_warning_title),
                     summary = stringResource(R.string.v2502_chain_warning)
+                )
+            }
+        }
+        if (exploit != ExploitKind.UNSUPPORTED) {
+            Group {
+                SettingItem(
+                    Icons.Filled.Info,
+                    stringResource(R.string.profile_match_notice_title),
+                    summary = stringResource(R.string.profile_match_notice)
+                )
+            }
+        }
+        if (untestedProfile && exploit != ExploitKind.UNSUPPORTED) {
+            Group {
+                SettingItem(
+                    Icons.Filled.Warning,
+                    stringResource(R.string.untested_profile_title),
+                    summary = stringResource(R.string.untested_profile_warning)
+                )
+            }
+        }
+        if (isUntestedManagerSelection()) {
+            Group {
+                SettingItem(
+                    Icons.Filled.Warning,
+                    stringResource(R.string.untested_manager_title),
+                    summary = stringResource(R.string.untested_manager_warning)
                 )
             }
         }
@@ -2192,14 +2267,6 @@ class MainActivity : ComponentActivity() {
                     )
                     Divider(startIndent = itemDividerIndent(), color = colors.divider)
                     SettingItem(
-                        icon = Icons.Filled.Forum,
-                        title = stringResource(R.string.join_community),
-                        summary = stringResource(R.string.join_telegram),
-                        onClick = { uriHandler.openUri("https://t.me/kpgc10kai") },
-                        trailing = { Chevron() }
-                    )
-                    Divider(startIndent = itemDividerIndent(), color = colors.divider)
-                    SettingItem(
                         icon = Icons.Filled.BugReport,
                         title = stringResource(R.string.feedback),
                         summary = stringResource(R.string.feedback_summary),
@@ -2376,8 +2443,39 @@ class MainActivity : ComponentActivity() {
         if (busy) return
         if (!binderReady || !authorized) return
         autoRootRequested = false
+        val untestedManager = isUntestedManagerSelection()
+        if ((untestedProfile || untestedManager) && exploit != ExploitKind.UNSUPPORTED) {
+            addLog("Auto root on boot skipped: untested profile or manager combination; open the app and confirm at your own risk")
+            return
+        }
         addLog("Auto root on boot: running")
         runFlow()
+    }
+
+    private fun requestRootRun() {
+        // A confirmation dialog can outlive the busy-state check on the
+        // primary button. Do not open another run request while one is live.
+        if (busy) return
+        val untestedManager = isUntestedManagerSelection()
+        if (exploit == ExploitKind.UNSUPPORTED || (!untestedProfile && !untestedManager)) {
+            runFlow()
+            return
+        }
+        val title = when {
+            untestedProfile && untestedManager -> R.string.untested_selection_title
+            untestedManager -> R.string.untested_manager_title
+            else -> R.string.untested_profile_title
+        }
+        val message = listOfNotNull(
+            if (untestedProfile) getString(R.string.untested_profile_dialog) else null,
+            if (untestedManager) getString(R.string.untested_manager_dialog) else null
+        ).joinToString("\n\n")
+        android.app.AlertDialog.Builder(this)
+            .setTitle(title)
+            .setMessage(message)
+            .setPositiveButton(R.string.untested_profile_continue) { _, _ -> runFlow() }
+            .setNegativeButton(R.string.untested_profile_cancel, null)
+            .show()
     }
 
     private fun refreshKsuAsync() {
@@ -2583,6 +2681,9 @@ class MainActivity : ComponentActivity() {
             if (dynamicSwitching) "ROOT manager selected: Dynamic Switching (universal LKM, initial KernelSU)"
             else "ROOT manager selected: ${kind.fullLabel}"
         )
+        if (isUntestedManagerSelection()) {
+            addLog("Manager ${kind.fullLabel} is untested for this kernel profile; confirmation is required")
+        }
     }
 
     /**
@@ -2729,11 +2830,27 @@ class MainActivity : ComponentActivity() {
             .onFailure { addLog("Failed to open manager: $it") }
     }
 
+    /**
+     * The verified KernelSU path keeps its original runner.  The separate
+     * manager-aware runner is used only for an untested manager choice, so
+     * rebuilding those CVE61157 variants cannot change the verified path.
+     */
+    private fun managerAwareRunner(nativeDir: String, verifiedLib: String, managerLib: String): String =
+        "$nativeDir/${if (manager == ManagerKind.KERNELSU) verifiedLib else managerLib}"
+
     private fun runFlow() {
+        // Enforce one in-flight flow even if a click/confirmation is delivered
+        // twice. The native runner is single-shot per boot; duplicate launches
+        // can repeat a failed plant without the user intending to retry.
+        if (busy) return
         busy = true
         val softReboot = softRebootAfter
         val startedAt = System.currentTimeMillis()
-        HistoryStore.start(applicationContext, manager.fullLabel, exploit.fullLabel, kernelVersion, deviceModel)
+        val historyBackend = PrivService.pick()?.label ?: "none"
+        HistoryStore.start(
+            applicationContext, manager.fullLabel, exploit.fullLabel, kernelVersion, deviceModel,
+            Build.MODEL, Build.DEVICE, Build.PRODUCT, historyBackend
+        )
         lifecycleScope.launch(Dispatchers.IO) {
             var success = false
             var exit = -1
@@ -2779,10 +2896,17 @@ class MainActivity : ComponentActivity() {
                         },
                         "run"
                     )
+                    ExploitKind.WACOM61821R -> arrayOf(
+                        "$nativeDir/libk61821r.so",
+                        "--mode=real_cred"
+                    )
                     ExploitKind.CVE61269 -> arrayOf("$nativeDir/libk61269.so", "run")
                     ExploitKind.CVE61269_NOTE15 -> arrayOf("$nativeDir/libk61269.so", "run")
                     ExploitKind.CVE61238 -> arrayOf("$nativeDir/libk61238.so", "run")
                     ExploitKind.CVE61258 -> arrayOf("$nativeDir/libk61258.so", "run")
+                    ExploitKind.V2562 -> arrayOf("$nativeDir/libv2562.so", "run")
+                    ExploitKind.CPH2841 -> arrayOf("$nativeDir/libcph2841.so", "run")
+                    ExploitKind.CVE99491_X300PRO -> arrayOf("$nativeDir/libv2502w.so", "run")
                     ExploitKind.CVE61258_X300PRO -> arrayOf("$nativeDir/libv2502.so", "run")
                     ExploitKind.CVE66118 -> arrayOf("$nativeDir/libk66118.so", "run")
                     ExploitKind.CVE66118_X8PROMAX -> arrayOf("$nativeDir/libk66118.so", "run")
@@ -2792,15 +2916,16 @@ class MainActivity : ComponentActivity() {
                     ExploitKind.CVE66118_HYPEROS4 -> arrayOf("$nativeDir/libk66118.so", "run")
                     ExploitKind.CVE66118_ANNIBALE -> arrayOf("$nativeDir/libk66118.so", "run")
                     ExploitKind.CVE61157 -> arrayOf("$nativeDir/libk61157.so", "ksu")
-                    ExploitKind.CVE61157_K80 -> arrayOf("$nativeDir/libk61157k80.so", "ksu")
-                    ExploitKind.CVE61157_ACE5 -> arrayOf("$nativeDir/libkace5.so", "ksu")
-                    ExploitKind.CVE61157_FLOURITE -> arrayOf("$nativeDir/libflourite.so", "ksu")
-                    ExploitKind.CVE61157_FLOURITE_308 -> arrayOf("$nativeDir/libflourite308.so", "ksu")
-            ExploitKind.CVE61157_NOTE14PRO -> arrayOf("$nativeDir/libnote14pro.so", "ksu")
-            ExploitKind.CVE61157_LAPIS -> arrayOf("$nativeDir/liblapis.so", "ksu")
-            ExploitKind.CVE61157_PADGO2 -> arrayOf("$nativeDir/libpadgo2.so", "ksu")
-            ExploitKind.CVE61157_XIAOMI14TPRO -> arrayOf("$nativeDir/libxiaomi14tpro.so", "ksu")
-            ExploitKind.CVE61157_OP12G00D -> arrayOf("$nativeDir/libop12g00d.so", "ksu")
+                    ExploitKind.CVE61118_OP12 -> arrayOf("$nativeDir/libk61118.so", "ksu")
+                    ExploitKind.CVE61157_K80 -> arrayOf(managerAwareRunner(nativeDir, "libk61157k80.so", "libk61157k80_mgr.so"), "ksu")
+                    ExploitKind.CVE61157_ACE5 -> arrayOf(managerAwareRunner(nativeDir, "libkace5.so", "libkace5_mgr.so"), "ksu")
+                    ExploitKind.CVE61157_FLOURITE -> arrayOf(managerAwareRunner(nativeDir, "libflourite.so", "libflourite_mgr.so"), "ksu")
+                    ExploitKind.CVE61157_FLOURITE_308 -> arrayOf(managerAwareRunner(nativeDir, "libflourite308.so", "libflourite308_mgr.so"), "ksu")
+                    ExploitKind.CVE61157_NOTE14PRO -> arrayOf(managerAwareRunner(nativeDir, "libnote14pro.so", "libnote14pro_mgr.so"), "ksu")
+                    ExploitKind.CVE61157_LAPIS -> arrayOf(managerAwareRunner(nativeDir, "liblapis.so", "liblapis_mgr.so"), "ksu")
+                    ExploitKind.CVE61157_PADGO2 -> arrayOf(managerAwareRunner(nativeDir, "libpadgo2.so", "libpadgo2_mgr.so"), "ksu")
+                    ExploitKind.CVE61157_XIAOMI14TPRO -> arrayOf(managerAwareRunner(nativeDir, "libxiaomi14tpro.so", "libxiaomi14tpro_mgr.so"), "ksu")
+                    ExploitKind.CVE61157_OP12G00D -> arrayOf(managerAwareRunner(nativeDir, "libop12g00d.so", "libop12g00d_mgr.so"), "ksu")
                     ExploitKind.UNSUPPORTED -> null
                 } ?: run {
                     withContext(Dispatchers.Main) {
@@ -2900,20 +3025,23 @@ class MainActivity : ComponentActivity() {
         val susfsActive = susfsSupport && supportsSusfs()
         val universal = dynamicSwitching && supportsUniversal()
         val initialManager = if (manager == ManagerKind.DYNAMIC) ManagerKind.KERNELSU else manager
-        val env = shizukuEnv() + "PYB110_DIR=$dir" + "PYB110_MANAGER=${initialManager.manager}" +
-            "PYB110_MANAGER_PKG=${initialManager.pkg}" +
-            "PYB110_LATE_LOAD=1" +
-            "PYB110_UNLOAD_GUARD=${if (unloadGuard) "1" else "0"}" +
-            "PYB110_GATE=${if (isGateKernel()) "1" else "0"}" +
-            "PYB110_DISABLE_ANTIROOT=${if (antiRootGuard) "1" else "0"}" +
-            "PYB110_SUSFS=${if (susfsActive) "1" else "0"}" +
-            "PYB110_VFS=${if (vfsSupport) "1" else "0"}" +
-            "PYB110_UNIVERSAL=${if (universal) "1" else "0"}" +
-            "PYB110_UNIVERSAL_KSUD=${applicationInfo.nativeLibraryDir}/libksud_universal.so" +
-            "PYB110_FILES_DIR=${filesDir.absolutePath}" +
-            "PYB110_SUSFS_KO=$susfsKo" +
-            "PYB110_VFS_KO=${applicationInfo.nativeLibraryDir}/libhybridmount.so" +
-            if (exploit == ExploitKind.CVE61157 || exploit == ExploitKind.CVE61157_K80 || exploit == ExploitKind.CVE61157_ACE5 || exploit == ExploitKind.CVE61157_FLOURITE || exploit == ExploitKind.CVE61157_FLOURITE_308 || exploit == ExploitKind.CVE61157_NOTE14PRO || exploit == ExploitKind.CVE61157_LAPIS || exploit == ExploitKind.CVE61157_PADGO2 || exploit == ExploitKind.CVE61157_XIAOMI14TPRO || exploit == ExploitKind.CVE61157_OP12G00D) "PAYLOAD_CMD=sh /data/local/tmp/ksu_stage.sh" else ""
+        val env = shizukuEnv() + arrayOf(
+            "PYB110_DIR=$dir",
+            "PYB110_MANAGER=${initialManager.manager}",
+            "PYB110_MANAGER_PKG=${initialManager.pkg}",
+            "PYB110_LATE_LOAD=1",
+            "PYB110_UNLOAD_GUARD=${if (unloadGuard) "1" else "0"}",
+            "PYB110_GATE=${if (isGateKernel()) "1" else "0"}",
+            "PYB110_SOFT_REBOOT=${if (softRebootAfter) "1" else "0"}",
+            "PYB110_DISABLE_ANTIROOT=${if (antiRootGuard) "1" else "0"}",
+            "PYB110_SUSFS=${if (susfsActive) "1" else "0"}",
+            "PYB110_VFS=${if (vfsSupport) "1" else "0"}",
+            "PYB110_UNIVERSAL=${if (universal) "1" else "0"}",
+            "PYB110_UNIVERSAL_KSUD=${applicationInfo.nativeLibraryDir}/libksud_universal.so",
+            "PYB110_FILES_DIR=${filesDir.absolutePath}",
+            "PYB110_SUSFS_KO=$susfsKo",
+            "PYB110_VFS_KO=${applicationInfo.nativeLibraryDir}/libhybridmount.so",
+        ) + if (exploit == ExploitKind.CVE61157 || exploit == ExploitKind.CVE61118_OP12 || exploit == ExploitKind.CVE61157_K80 || exploit == ExploitKind.CVE61157_ACE5 || exploit == ExploitKind.CVE61157_FLOURITE || exploit == ExploitKind.CVE61157_FLOURITE_308 || exploit == ExploitKind.CVE61157_NOTE14PRO || exploit == ExploitKind.CVE61157_LAPIS || exploit == ExploitKind.CVE61157_PADGO2 || exploit == ExploitKind.CVE61157_XIAOMI14TPRO || exploit == ExploitKind.CVE61157_OP12G00D) arrayOf("PAYLOAD_CMD=sh /data/local/tmp/ksu_stage.sh ${initialManager.pkg}") else emptyArray()
         val p = PrivService.newProcess(cmd, env, dir)
         val out = p.getInputStream()
         val err = p.getErrorStream()
@@ -2936,10 +3064,12 @@ class MainActivity : ComponentActivity() {
             isDaemon = true
             start()
         }
-        waiter.join(180_000)
+        // The 98260 chains normally finish in seconds; 120 s is a generous
+        // upper bound for a slow boot and matches V2562's own ladder bound.
+        waiter.join(120_000)
         val timedOut = waiter.isAlive
         if (timedOut) {
-            addLog("exploit did not exit within 180s; abandoning the wait")
+            addLog("exploit did not exit within 120s; temp root failed")
             runCatching { out.close() }
             runCatching { err.close() }
         }
@@ -2967,12 +3097,16 @@ class MainActivity : ComponentActivity() {
 
     private enum class ExploitKind(val fullLabel: String) {
         CVE61821("CVE-2026-98260-6.18"),
+        WACOM61821R("CVE-2026-99491-6.18 real_cred"),
         CVE61269("CVE-2026-98260-6.12.69"),
         CVE61269_NOTE15("CVE-2026-98260-6.12.69-Note15"),
         CVE61238("CVE-2026-98260-6.12.38"),
         CVE61258("CVE-2026-98260-6.12.58"),
         CVE61258_X300PRO("CVE-2026-98260-6.12.58-vivoX300Pro"),
         CVE66118("CVE-2026-98260-6.6.118"),
+        V2562("CVE-2026-99491-6.12.58 vivo"),
+        CPH2841("CVE-2026-99491-6.12.69 CPH2841"),
+        CVE99491_X300PRO("CVE-2026-99491-6.12.81-vivoX300Pro"),
         CVE66118_X8PROMAX("CVE-2026-98260-6.6.118-X8ProMax"),
         CVE66118_X7PRO("CVE-2026-98260-6.6.118-X7Pro"),
         CVE66118_F7("CVE-2026-98260-6.6.118-F7"),
@@ -2989,6 +3123,7 @@ class MainActivity : ComponentActivity() {
         CVE61157_PADGO2("CVE-2026-98260-6.1.157-PadGo2"),
         CVE61157_XIAOMI14TPRO("CVE-2026-98260-6.1.157-Xiaomi14TPro"),
         CVE61157_OP12G00D("CVE-2026-98260-6.1.157-OP12-g00d"),
+        CVE61118_OP12("CVE-2026-98260-6.1.118-OP12"),
         UNSUPPORTED("Unsupported device")
     }
 
@@ -3024,13 +3159,48 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /**
+     * The 6.12.58 V2562 engine is layout-specific to the vivo V2562.
+     * V2514 shares the same kernel release string but has a different timer /
+     * cred layout; using the V2562 engine there ends in a timerqueue panic.
+     */
+    private fun isV2562Device(): Boolean =
+        "${Build.MODEL} ${Build.DEVICE} ${Build.PRODUCT}".uppercase().contains("V2562")
+
+    /**
+     * Devices in the kunzite family that are not the verified POCO M8 5G
+     * global product.  They stay allowed by exact kernel under the
+     * profile-based self-risk policy, but require a warning and confirmation.
+     * Redmi Note 15 5G (kunzite) shares a 6.6.118 release string with the
+     * CVE66118 family and caused lag/reboots in #123.
+     *
+     * POCO M8 5G is a different supported device on the same codename: it
+     * was promoted in 2.5.12 after 3/3 in #65, and #210 reports this gate
+     * is hiding it on the 4.0.9 build.  Only the validated POCO M8
+     * product/brand pair skips the untested-profile warning.
+     */
+    private fun isUntestedKunziteVariant(): Boolean {
+        val identity = "${Build.MODEL} ${Build.DEVICE} ${Build.PRODUCT}".uppercase()
+        if (!identity.contains("KUNZITE"))
+            return false
+        val pocoM8Kunzite =
+            Build.PRODUCT.equals("kunzite_p_global", ignoreCase = true) &&
+                Build.BRAND.equals("POCO", ignoreCase = true)
+        return !pocoM8Kunzite
+    }
+
+    /** The CVE61157 native runners currently take a fixed "ksu" argument. */
+    private fun isCve61157Family(): Boolean = exploit.name.startsWith("CVE61157")
+
     /** The OPPO anti-root actions are meaningless on the Xiaomi-port kernels. */
     private fun isXiaomiPortKernel(): Boolean =
         kernelVersion == "6.12.69-android16-6-g586bfab1b9c5-abogki536749445-4k" ||
             kernelVersion == "6.18.21-android17-5-g284297031c53-abogki555938958-4k"
 
     private fun hidesOplusOnlyOptions(): Boolean =
-        isXiaomiPortKernel() || exploit == ExploitKind.CVE61258_X300PRO
+        isXiaomiPortKernel() || exploit == ExploitKind.V2562 ||
+            exploit == ExploitKind.CVE99491_X300PRO ||
+            exploit == ExploitKind.CVE61258_X300PRO
 
     /** No gate kernels remain. */
     private fun isGateKernel(): Boolean = false
@@ -3043,27 +3213,90 @@ class MainActivity : ComponentActivity() {
 
     private fun supportsSusfs(): Boolean =
         !isGateKernel() && exploit != ExploitKind.CVE66118 &&
+            exploit != ExploitKind.CVE61118_OP12 &&
+            exploit != ExploitKind.V2562 &&
+            exploit != ExploitKind.CPH2841 &&
+            exploit != ExploitKind.CVE99491_X300PRO &&
             exploit != ExploitKind.CVE61258_X300PRO &&
             exploit != ExploitKind.UNSUPPORTED
 
-    private fun managerChoices(): List<ManagerKind> =
+    /**
+     * Managers with an existing successful test record for this profile.
+     * This is the verification list only; managerChoices() is the selectable
+     * list and includes untested choices with the self-risk warning.
+     */
+    private fun verifiedManagerChoices(): List<ManagerKind> =
         when {
-            // Only KernelSU-Next is verified with the Pro's bundled LKM;
-            // offering the others would pair a manager with a kernel module
-            // nobody tested.
+            // OP12 6.1.118 was validated on 20620 with KernelSU Next in three
+            // consecutive clean-boot runs (09:44:28 / 10:15:40 / 10:19:19),
+            // each with fresh late-load and a Working manager. Other managers
+            // remain untested warning-only choices.
+            exploit == ExploitKind.CVE61118_OP12 -> listOf(ManagerKind.NEXT)
+            // CPH2841: KernelSU is the default; Next has a successful
+            // test record through the same stock late-load path.
+            exploit == ExploitKind.CPH2841 ->
+                listOf(ManagerKind.KERNELSU, ManagerKind.NEXT)
+            // The X300 Ultra chain loads each manager's own LKM, so all of
+            // them are offered.  Dynamic switching is the universal-LKM
+            // feature and does not apply here.
+            exploit == ExploitKind.V2562 || exploit == ExploitKind.CVE99491_X300PRO ->
+                ManagerKind.entries.filter { it != ManagerKind.DYNAMIC }
+            // The X300 Pro chain still pairs its bundled Next image only.
             exploit == ExploitKind.CVE61258_X300PRO -> listOf(ManagerKind.NEXT)
+            // Base OP12 was validated with KernelSU, FinaSU and BakaSU.
+            // FinaSU was also validated for FLOURITE through its separate
+            // manager-aware runner in 20616: three consecutive clean-boot
+            // successes (19559/19535/22352ms), uid0/Enforcing/module active,
+            // FinaSU Working/LKM.  Other manager combinations remain untested.
+            isCve61157Family() ->
+                when (exploit) {
+                    ExploitKind.CVE61157 ->
+                        listOf(ManagerKind.KERNELSU, ManagerKind.FINASU,
+                               ManagerKind.BAKASU)
+                    ExploitKind.CVE61157_FLOURITE ->
+                        listOf(ManagerKind.KERNELSU, ManagerKind.FINASU)
+                    else -> listOf(ManagerKind.KERNELSU)
+                }
             supportsUniversal() -> ManagerKind.entries
             else -> ManagerKind.entries.filter { it != ManagerKind.DYNAMIC }
         }
 
+    /**
+     * Every CVE61157-family profile can attempt any real manager.  The
+     * generic OnePlus 12 helper already consumes the selected package.  The
+     * nine device-specific variants use their unchanged verified runner for
+     * KernelSU, and a rebuilt manager-aware runner for any other manager.
+     * CPH2841, the bundled-Next X300 Pro chain and Dynamic Switching stay at
+     * their verified sets until their native handoff is shown to consume the
+     * selected manager.  OP12 6.1.118 was promoted after three clean-boot
+     * successes with KernelSU Next; that is its verified manager, while
+     * the other real managers stay selectable with the untested warning.
+     */
+    private fun managerChoices(): List<ManagerKind> = when {
+        isCve61157Family() || exploit == ExploitKind.CVE61118_OP12 ->
+            ManagerKind.entries.filter { it != ManagerKind.DYNAMIC }
+        else -> verifiedManagerChoices()
+    }
+
+    private fun isUntestedManagerSelection(): Boolean =
+        exploit != ExploitKind.UNSUPPORTED &&
+            manager != ManagerKind.DYNAMIC &&
+            manager !in verifiedManagerChoices()
+
     private fun hotManagerChoices(): List<ManagerKind> =
-        ManagerKind.entries.filter { it != ManagerKind.DYNAMIC }
+        if (isCve61157Family())
+            if (exploit == ExploitKind.CVE61157)
+                listOf(ManagerKind.KERNELSU, ManagerKind.FINASU,
+                       ManagerKind.BAKASU)
+            else listOf(ManagerKind.KERNELSU)
+        else ManagerKind.entries.filter { it != ManagerKind.DYNAMIC }
 
     companion object {
         private const val REQ_SHIZUKU = 1001
         private val PROFILE_BY_RELEASE: Map<String, ExploitKind> = mapOf(
             "6.18.21-android17-5-gf957accaf563-ab15926176-4k" to ExploitKind.CVE61821,
             "6.18.21-android17-5-g7fcbffcad3e1-ab16353812-4k" to ExploitKind.CVE61821,
+            "6.18.21-android17-5-g5489049a8442-ab16881216-4k" to ExploitKind.WACOM61821R,
             "6.18.21-android17-5-g284297031c53-abogki555938958-4k" to ExploitKind.CVE61821,
             "6.18.21-android17-5-g284297031c53-abogki553682993-4k" to ExploitKind.CVE61821,
             "6.18.21-android17-5-g1d099fcb35e0-abogki540753930-4k" to ExploitKind.CVE61821,
@@ -3073,26 +3306,38 @@ class MainActivity : ComponentActivity() {
             "6.18.21-android17-5-gedb80646c73d-ab16663371-4k" to ExploitKind.CVE61821,
             "6.12.69-android16-6-g242e1a07f878-ab15865446-4k" to ExploitKind.CVE61269,
             "6.12.69-android16-6-g5fd39602326e-ab16372235-4k" to ExploitKind.CVE61269,
+            "6.12.69-android16-6-gb1d12d482d76-ab16966461-4k" to ExploitKind.CPH2841,
             "6.12.69-android16-6-g586bfab1b9c5-abogki536749445-4k" to ExploitKind.CVE61269,
             "6.12.69-android16-6-g014ca48a80ee-ab15889839-4k" to ExploitKind.CVE61269_NOTE15,
             "6.12.69-android16-6-g0a1dc0413ec7-ab16271006-4k" to ExploitKind.CVE61269_NOTE15,
             "6.12.30-android16-5-g6e872b4863d6-ab13847919-4k" to ExploitKind.CVE61269,
             "6.12.38-android16-5-g844001fb8721-ab14552068-4k" to ExploitKind.CVE61238,
             "6.12.58-android16-6-g7704a1ae279b-ab15213644-4k" to ExploitKind.CVE61258,
+            "6.12.58-android16-6-g09eda8c8505a-ab15950084-4k" to ExploitKind.V2562,
+            "6.12.58-android16-6-ga0924fec0959-ab16880834-4k" to ExploitKind.V2562,
             "6.12.58-android16-6-g7dd0640b94c9-abogki583693127-4k" to ExploitKind.CVE61258_X300PRO,
+            "6.12.81-android16-6-g653286294e02-abogki584972954-4k" to ExploitKind.CVE99491_X300PRO,
             "6.12.58-android16-6-g925a103d123c-ab15898589-4k" to ExploitKind.CVE61258,
             "6.6.118-android15-8-g9bc34d5b0c79-abogki537459655-4k" to ExploitKind.CVE66118,
             "6.6.118-android15-8-gf72a02f47f4b-abogki551678766-4k" to ExploitKind.CVE66118,
             "6.6.118-android15-8-ge56cf6b09cca-ab15511674-4k" to ExploitKind.CVE66118,
             "6.6.118-android15-8-gc4127a25dcf3-ab15863337-4k" to ExploitKind.CVE66118,
+            "6.6.118-android15-8-gcfe96e1b603c-ab16683816-4k" to ExploitKind.CVE66118,
             "6.6.118-android15-8-g0908354dac1b-ab16143355-4k" to ExploitKind.CVE66118_HYPEROS4,
             "6.6.118-android15-8-gb1422e39c313-abogki552867473-4k" to ExploitKind.CVE66118,
+            "6.6.118-android15-8-ge10635625ae9-abogki577807702-4k" to ExploitKind.CVE66118,
             "6.6.118-android15-8-gb9cc6ec16bc8-abogki536571621-4k" to ExploitKind.CVE66118,
             "6.6.118-android15-8-gc901ea41aa32-ab15981388-4k" to ExploitKind.CVE66118,
             "6.6.127-android15-8-abA566BXXSFDZK1-4k" to ExploitKind.CVE66118,
             "6.6.127-android15-8-g94150e51ff28-ab16242081-4k" to ExploitKind.CVE66118,
+            // OnePlus 12 CPH2581 GLO, CPH2581_16.0.3.500(EX01).
+            "6.1.118-android14-11-o-g64180ab070e5" to ExploitKind.CVE61118_OP12,
             "6.1.157-android14-11-o-g3d5d51510424" to ExploitKind.CVE61157,
             "6.1.157-android14-11-o-ge6e1b4945763" to ExploitKind.CVE61157,
+            // CPH2573_17.0.2.300: exact generic k61157 (OP12) timer profile.
+            "6.1.157-android14-11-o-g8d67660c4543" to ExploitKind.CVE61157,
+            // CPH2691_17.0.1.200: exact k61157 (OP12 generic) timer profile.
+            "6.1.157-android14-11-o-gf068d80bf43b" to ExploitKind.CVE61157,
             "6.1.157-android14-11-o-g7cdd565ce1ed" to ExploitKind.CVE61157_ACE5,
             "6.1.157-android14-11-o-gaf313efe1149" to ExploitKind.CVE61157_ACE5,
             "6.1.157-android14-11-g14047afecd8b-ab16012876" to ExploitKind.CVE61157_FLOURITE,
@@ -3105,6 +3350,3 @@ class MainActivity : ComponentActivity() {
         )
     }
 }
-
-
-

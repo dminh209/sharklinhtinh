@@ -66,3 +66,40 @@ certificate; if those cannot be established, decline the request. A manager
 APK runs with root and can silently replace the payload, so an unverifiable
 APK is not a test candidate.
 
+## CVE61157 OnePlus 12 validated manager options
+
+The base OnePlus 12 (CPH2573) 6.1.157 CVE-2026-98260 variant was validated
+with KernelSU, FinaSU, and BakaSU (formerly ReSukiSU).  For BakaSU the
+package is `com.resukisu.resukisu`; its own `libksud.so late-load` was run
+via `ksu_stage.sh` with the derived KMI `android14-6.1`.
+
+Validation used BakaSU v1.0.0 (35341) and a Shark-en 2.6.4 test build
+(20605): 3/3 separate clean-boot app-UI runs reached root, Enforcing,
+a live kernelsu module, and BakaSU Manager Working/LKM/Jailbreak mode.
+The option is in main for the next release; it is not part of the 2.6.4
+release.  Other 6.1.157 variants and older ReSukiSU-branded builds have
+not been validated with this option.
+
+**Do not infer support from the app passing `PAYLOAD_CMD`.** On
+2026-12-23, #232 showed that selecting FinaSU on Redmi Turbo 3
+(`CVE61157_FLOURITE`) still ran KernelSU's `ksud 3.3.2`. Inspection of
+the embedded scripts found:
+
+- Only generic `libk61157.so` reads its package argument
+  (`PKG=${1:-${PYB110_MANAGER_PKG:-me.weishu.kernelsu}}`).
+- `libflourite.so`, `libflourite308.so`, `libk61157k80.so`,
+  `libkace5.so`, `liblapis.so`, `libnote14pro.so`,
+  `libpadgo2.so`, `libxiaomi14tpro.so`, and `libop12g00d.so` embed
+  `PKG=me.weishu.kernelsu` and ignore the selection.
+
+The correction keeps the original verified KernelSU runner on those nine
+variants and adds separate manager-aware runners for non-KernelSU choices.
+They are rebuilt from `experiments/ic-timer-lpe/core/timer98260.c` (HEAD
+`84b821e` plus the local profile definitions) with the package argument in
+`write_ksu_script()` and FinaSU `libsud.so` handling. Their JNI names end
+in `_mgr.so`; `managerAwareRunner()` selects them only when
+`manager != KERNELSU`. CPH2841 and other profiles without a manager-aware
+runner stay at their verified choices. Before exposing a manager on any
+profile, verify that the native script reads the selected package (not
+merely that Kotlin puts it in the environment). The reported FLOURITE
+2.6.8 runs are KernelSU results, not FinaSU validation.
