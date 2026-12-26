@@ -2919,7 +2919,7 @@ class MainActivity : ComponentActivity() {
                     ExploitKind.CVE61118_OP12 -> arrayOf("$nativeDir/libk61118.so", "ksu")
                     ExploitKind.CVE61157_K80 -> arrayOf(managerAwareRunner(nativeDir, "libk61157k80.so", "libk61157k80_mgr.so"), "ksu")
                     ExploitKind.CVE61157_ACE5 -> arrayOf(managerAwareRunner(nativeDir, "libkace5.so", "libkace5_mgr.so"), "ksu")
-                    ExploitKind.CVE61157_FLOURITE -> arrayOf(managerAwareRunner(nativeDir, "libflourite.so", "libflourite_mgr.so"), "ksu")
+                    ExploitKind.CVE61157_FLOURITE -> arrayOf("$nativeDir/libflourite.so", "ksu")
                     ExploitKind.CVE61157_FLOURITE_308 -> arrayOf(managerAwareRunner(nativeDir, "libflourite308.so", "libflourite308_mgr.so"), "ksu")
                     ExploitKind.CVE61157_NOTE14PRO -> arrayOf(managerAwareRunner(nativeDir, "libnote14pro.so", "libnote14pro_mgr.so"), "ksu")
                     ExploitKind.CVE61157_LAPIS -> arrayOf(managerAwareRunner(nativeDir, "liblapis.so", "liblapis_mgr.so"), "ksu")
